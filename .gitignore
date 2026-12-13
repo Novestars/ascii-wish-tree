@@ -1,0 +1,17 @@
+.DS_Store
+.venv/
+__pycache__/
+*.py[cod]
+*.dylib
+*.so
+*.o
+.cache/
+.ruff_cache/
+.env
+.env.*
+output/
+*.mp4
+*.m4a
+*.wav
+*.mp3
+*.zip

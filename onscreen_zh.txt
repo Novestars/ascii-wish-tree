@@ -1,0 +1,74 @@
+import numpy as np
+from math import sin, cos, pi
+from night_sky import Harbour, Firework, WishTree
+
+sky = Harbour(width=1080, height=1920)
+rng = np.random.default_rng(2027)
+stars = sky.scatter(count=1560, glow=True)
+water = sky.reflections(stars, ripple=0.12)
+
+def launch(t, origin, target, color):
+    sparks = Firework(origin, color=color)
+    sparks.trail(chars=".:+*x", gravity=0.62)
+    return sparks.rise(t, target, ease="out")
+
+# Five colours above the harbour
+def fireworks(t):
+    lights = [
+        (0.00, (540, 630), "#ffd678"),
+        (0.62, (209, 754), "#ff175f"),
+        (0.90, (871, 733), "#21cfff"),
+        (1.33, (293, 386), "#ad4dff"),
+        (1.78, (773, 375), "#ff8426"),
+    ]
+    for delay, pos, color in lights:
+        if t < delay:
+            continue
+        arc = launch(t - delay, sky.shore, pos, color)
+        yield arc.bloom(rays=48, chars="*+xo")
+
+def grow_tree(sparks, t):
+    tree = WishTree(root=(540, 1370))
+    growth = np.clip((t - 3.6) / 3.1, 0, 1)
+    blend = growth ** 2 * (3 - 2 * growth)
+    for light in sparks:
+        branch = tree.nearest_branch(light.xy)
+        light.xy += (branch.xy - light.xy) * blend
+        light.color = tree.blossom(light, blend)
+    return tree
+
+# A little gold on every branch
+def hang_wishes(tree, t):
+    for tip in tree.branches:
+        sway = 4 * sin(2 * t + tip.x * 0.023)
+        x, y = tip.x + sway, tip.y
+        tree.ribbon(x, y, color="#ff1739")
+        tree.sparkle(x, y, glyph="*", glow=1.8)
+
+def new_year(t):
+    lights = list(fireworks(t))
+    tree = grow_tree(lights, t)
+    if t >= 9.8:
+        hang_wishes(tree, t)
+    if t >= 13.4:
+        sky.write("2027", chars="*+xo", glow=True)
+    if t >= 14.7:
+        wishes = ["有钱", "有爱", "有自由"]
+        message = "愿你" + "，".join(wishes)
+        sky.write(message, color="#ffda91")
+    return sky.render(tree, stars, water)
+
+# Every spark becomes a wish
+for frame in range(total_frames):
+    seconds = frame / 30
+    scene = new_year(seconds)
+    scene.glow(radius=6.2, strength=0.46)
+    if seconds > 14:
+        light = sky.window_lights(seconds)
+        scene.add(light, color="#ffce7a")
+        water.reflect(light, ripple=0.16)
+    scene.show()
+    if frame % 30 == 0:
+        sky.update_reflections(seconds)
+
+sky.save("wish_2027.mp4", fps=30)
